@@ -52,6 +52,7 @@ def on_machine_started(event: dict):
     print(f"[START] Machine ready: {machine_id}", flush=True)
 
     if not API_KEY or not machine_id:
+        print("[SKIP] Missing API_KEY or machine_id", flush=True)
         return
 
     import requests
@@ -60,7 +61,7 @@ def on_machine_started(event: dict):
         resp = requests.post(
             f"https://api.instabox.sh/v1/machines/{machine_id}/exec",
             headers={"Authorization": f"Bearer {API_KEY}"},
-            json={"command": "echo 'InstaBox machine started'"},
+            json={"cmd": "echo 'InstaBox machine started'"},
             timeout=30,
         )
         print(f"[EXEC] {resp.status_code} {resp.text}", flush=True)
