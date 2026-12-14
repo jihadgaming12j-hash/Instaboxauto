@@ -12,6 +12,7 @@ API_KEY = os.environ.get("INSTABOX_API_KEY", "ibk_ofddqbwqhpkjk47lyf27erv65jlnun
 
 
 def verify_signature(raw_body: bytes, headers) -> bool:
+    """InstaBox Webhook স্বাক্ষর যাচাই (Standard Webhooks স্পেসিফিকেশন)"""
     if not WEBHOOK_SECRET:
         return False
 
@@ -42,6 +43,7 @@ def verify_signature(raw_body: bytes, headers) -> bool:
 
 
 def on_machine_started(event: dict):
+    """মেশিন running অবস্থায় এলে এখানে আপনার 'শুরু' লজিক চালান"""
     machine_id = (
         event.get("data", {}).get("sandbox", {}).get("id")
         or event.get("machineId")
