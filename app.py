@@ -8,7 +8,7 @@ from flask import Flask, request, abort
 app = Flask(__name__)
 
 # পরিবেশ ভেরিয়েবল থেকে পড়ুন, হার্ডকোড এড়িয়ে চলুন
-WEBHOOK_SECRET = os.environ.get("INSTABOX_WEBHOOK_SECRET", "")
+WEBHOOK_SECRET = os.environ.get("INSTABOX_WEBHOOK_SECRET", "whsec_0ibpKlIPBWchKYGTBb1J4Z/KOHc0P4cN")
 API_KEY = os.environ.get("INSTABOX_API_KEY", "ibk_ofddqbwqhpkjk47lyf27erv65jlnuncopqjevgrrwp2p5dyrkrdq")
 
 def verify_signature(raw_body: bytes, headers) -> bool:
