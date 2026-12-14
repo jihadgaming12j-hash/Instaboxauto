@@ -7,12 +7,11 @@ from flask import Flask, request, abort
 
 app = Flask(__name__)
 
-# পরিবেশ ভেরিয়েবল থেকে পড়ুন, হার্ডকোড করবেন না
 WEBHOOK_SECRET = os.environ.get("INSTABOX_WEBHOOK_SECRET", "whsec_0ibpKlIPBWchKYGTBb1J4Z/KOHc0P4cN")
 API_KEY = os.environ.get("INSTABOX_API_KEY", "ibk_ofddqbwqhpkjk47lyf27erv65jlnuncopqjevgrrwp2p5dyrkrdq")
 
+
 def verify_signature(raw_body: bytes, headers) -> bool:
-    """InstaBox Webhook স্বাক্ষর যাচাই (Standard Webhooks স্পেসিফিকেশন)"""
     if not WEBHOOK_SECRET:
         return False
 
@@ -23,12 +22,14 @@ def verify_signature(raw_body: bytes, headers) -> bool:
     if not all([webhook_id, webhook_timestamp, webhook_signature]):
         return False
 
-    # গোপনীয়তা হলো whsec_ এর পরে base64 অংশ
-    key = base64.b64decode(WEBHOOK_SECRET.split("_", 1)[1])
+    try:
+        key = base64.b64decode(WEBHOOK_SECRET.split("_", 1)[1])
+    except Exception:
+        return False
+
     signed_content = f"{webhook_id}.{webhook_timestamp}.".encode() + raw_body
     expected = hmac.new(key, signed_content, hashlib.sha256).digest()
 
-    # হেডারে একাধিক স্বাক্ষর থাকতে পারে, যেকোনো একটি মিললেই যথেষ্ট
     for sig in webhook_signature.split(" "):
         if sig.startswith("v1,"):
             try:
@@ -39,28 +40,37 @@ def verify_signature(raw_body: bytes, headers) -> bool:
                 continue
     return False
 
+
 def on_machine_started(event: dict):
-    """মেশিন running অবস্থায় প্রবেশ করার পর এখানে আপনার 'শুরু' লজিক লিখুন"""
     machine_id = (
         event.get("data", {}).get("sandbox", {}).get("id")
         or event.get("machineId")
         or event.get("data", {}).get("machineId")
     )
-    print(f"[START] মেশিন প্রস্তুত: {machine_id}")
+    print(f"[START] Machine ready: {machine_id}", flush=True)
 
-    # উদাহরণ: API_KEY ব্যবহার করে InstaBox API কল করুন
-    # import requests
-    # resp = requests.post(
-    #     f"https://api.instabox.sh/v1/machines/{machine_id}/exec",
-    #     headers={"Authorization": f"Bearer {API_KEY}"},
-    #     json={"command": "echo hello"},
-    # )
-    # print(resp.status_code, resp.text)
+    if not API_KEY or not machine_id:
+        return
+
+    import requests
+
+    try:
+        resp = requests.post(
+            f"https://api.instabox.sh/v1/machines/{machine_id}/exec",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+            json={"command": "echo 'InstaBox machine started'"},
+            timeout=30,
+        )
+        print(f"[EXEC] {resp.status_code} {resp.text}", flush=True)
+    except Exception as e:
+        print(f"[EXEC ERROR] {e}", flush=True)
+
 
 @app.route("/")
 @app.route("/health")
 def health():
     return "OK", 200
+
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
@@ -70,13 +80,14 @@ def webhook():
 
     event = json.loads(raw_body)
     event_type = event.get("type", "")
+    print(f"[EVENT] {event_type}", flush=True)
 
     if event_type == "sandbox.started":
         on_machine_started(event)
 
     return "", 200
 
+
 if __name__ == "__main__":
-    # প্রোডাকশনে gunicorn ব্যবহার করুন
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
